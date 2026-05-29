@@ -16,20 +16,14 @@
     <script src="app.js" defer></script>
   </head>
   <body>
-    <main class="app-shell">
-      <section class="hero-card compact-hero">
-        <h1>OCR Kamera HP</h1>
-        <p class="description">
-          Geser kotak scan ke area teks yang ingin dibaca, lalu tekan scan.
-        </p>
-      </section>
-
-      <section class="panel">
+    <main class="lens-app">
+      <section class="camera-stage">
         <div class="camera-box" id="cameraBox">
           <div class="camera-placeholder" id="cameraPlaceholder">
             <p id="cameraMessage">Menyiapkan kamera...</p>
             <span id="cameraHint">Izinkan akses kamera jika diminta browser.</span>
           </div>
+
           <video
             id="cameraView"
             class="camera-view is-hidden"
@@ -37,55 +31,79 @@
             playsinline
             muted
           ></video>
+
           <img
             id="previewImage"
             class="preview-image is-hidden"
             alt="Preview hasil tangkapan kamera"
           />
+
+          <div class="stage-topbar">
+            <div class="brand-chip">
+              <span class="brand-dot"></span>
+              <div>
+                <strong>OCR Lens</strong>
+                <span>Fokuskan ke area teks</span>
+              </div>
+            </div>
+            <div id="statusPill" class="status-pill">Menyiapkan</div>
+          </div>
+
+          <div class="guide-copy">
+            <p>Posisikan kotak tepat di teks yang ingin dibaca</p>
+          </div>
+
           <div id="selectionOverlay" class="selection-overlay is-hidden">
             <div id="selectionBox" class="selection-box">
-              <span class="selection-label">Area scan</span>
+              <span class="selection-label">Area baca</span>
               <span class="selection-handle handle-nw" data-handle="nw"></span>
               <span class="selection-handle handle-ne" data-handle="ne"></span>
               <span class="selection-handle handle-sw" data-handle="sw"></span>
               <span class="selection-handle handle-se" data-handle="se"></span>
             </div>
           </div>
+
+          <div class="scan-beam"></div>
           <canvas id="captureCanvas" class="is-hidden"></canvas>
         </div>
 
-        <div class="button-grid primary-actions">
+        <div class="camera-controls">
+          <button type="button" id="resetBtn" class="control-btn ghost-btn" disabled>
+            Ulangi
+          </button>
+
           <button
             type="button"
             id="scanNowBtn"
-            class="btn btn-primary"
+            class="scan-trigger"
+            aria-label="Scan area teks"
             disabled
           >
-            Scan Area Teks
+            <span class="scan-trigger-core"></span>
+          </button>
+
+          <button type="button" id="copyBtn" class="control-btn ghost-btn" disabled>
+            Copy
           </button>
         </div>
       </section>
 
-      <section class="panel result-panel">
-        <div class="result-header">
-          <h2>Hasil Teks</h2>
-          <span class="hint">Bisa dipilih dan disalin manual</span>
+      <section class="result-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+          <div>
+            <p class="sheet-kicker">Hasil Deteksi</p>
+            <h1>Teks Terbaca</h1>
+          </div>
+          <span class="hint">Siap disalin</span>
         </div>
+
         <textarea
           id="resultText"
           class="result-text"
           readonly
-          placeholder="Nomor resi / teks akan muncul di sini."
+          placeholder="Hasil scan akan muncul di sini."
         ></textarea>
-
-        <div class="button-grid secondary-actions">
-          <button type="button" id="copyBtn" class="btn" disabled>
-            Copy Teks
-          </button>
-          <button type="button" id="resetBtn" class="btn btn-secondary" disabled>
-            Scan Ulang
-          </button>
-        </div>
       </section>
     </main>
   </body>
