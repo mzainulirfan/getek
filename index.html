@@ -17,21 +17,18 @@
   </head>
   <body>
     <main class="app-shell">
-      <section class="hero-card">
-        <p class="eyebrow">Static OCR Web App</p>
+      <section class="hero-card compact-hero">
         <h1>OCR Kamera HP</h1>
-        <p class="subtitle">Deteksi teks langsung dari kamera</p>
         <p class="description">
-          Arahkan kamera ke label, nota, atau dokumen, lalu sekali klik untuk
-          ambil gambar dan baca teks otomatis di browser.
+          Arahkan kamera ke teks, lalu tekan scan.
         </p>
       </section>
 
       <section class="panel">
         <div class="camera-box" id="cameraBox">
           <div class="camera-placeholder" id="cameraPlaceholder">
-            <p>Kamera belum aktif.</p>
-            <span>Klik tombol Buka Kamera untuk memulai scan.</span>
+            <p id="cameraMessage">Menyiapkan kamera...</p>
+            <span id="cameraHint">Izinkan akses kamera jika diminta browser.</span>
           </div>
           <video
             id="cameraView"
@@ -49,28 +46,15 @@
         </div>
 
         <div class="button-grid primary-actions">
-          <button type="button" id="openCameraBtn" class="btn btn-primary">
-            Buka Kamera
-          </button>
           <button
             type="button"
             id="scanNowBtn"
-            class="btn"
+            class="btn btn-primary"
             disabled
           >
             Ambil &amp; Baca Teks
           </button>
         </div>
-      </section>
-
-      <section class="panel status-panel" aria-live="polite">
-        <div class="status-header">
-          <h2>Status</h2>
-          <span id="statusBadge" class="status-badge">Siap</span>
-        </div>
-        <p id="statusText" class="status-text">
-          Kamera belum aktif. Klik tombol Buka Kamera.
-        </p>
       </section>
 
       <section class="panel result-panel">

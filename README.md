@@ -4,7 +4,7 @@ Static web app sederhana untuk membaca teks dari kamera HP langsung di browser m
 
 ## Fitur
 
-- Buka kamera HP dari browser
+- Kamera otomatis aktif saat aplikasi dibuka
 - Sekali klik untuk ambil gambar dan jalankan OCR
 - Copy hasil teks ke clipboard
 - Reset untuk scan ulang

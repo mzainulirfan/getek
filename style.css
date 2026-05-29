@@ -51,15 +51,6 @@ body {
   margin-bottom: 16px;
 }
 
-.eyebrow {
-  margin: 0 0 10px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--primary-strong);
-}
-
 h1,
 h2,
 p {
@@ -71,16 +62,14 @@ h1 {
   line-height: 1;
 }
 
-.subtitle {
-  margin-top: 8px;
-  font-size: 1rem;
+.description {
+  margin-top: 10px;
+  line-height: 1.6;
   color: var(--muted);
 }
 
-.description {
-  margin-top: 14px;
-  line-height: 1.6;
-  color: var(--muted);
+.compact-hero {
+  padding: 18px 20px;
 }
 
 .panel {
@@ -179,35 +168,16 @@ h1 {
   background: #ddd1bf;
 }
 
-.status-panel,
 .result-panel {
   background: var(--panel-strong);
 }
 
-.status-header,
 .result-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgba(201, 95, 45, 0.12);
-  color: var(--primary-strong);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.status-text {
-  line-height: 1.6;
-  color: var(--muted);
 }
 
 .hint {

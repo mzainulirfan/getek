@@ -1,15 +1,14 @@
 const elements = {
-  openCameraBtn: document.getElementById("openCameraBtn"),
   scanNowBtn: document.getElementById("scanNowBtn"),
   copyBtn: document.getElementById("copyBtn"),
   resetBtn: document.getElementById("resetBtn"),
   cameraPlaceholder: document.getElementById("cameraPlaceholder"),
+  cameraMessage: document.getElementById("cameraMessage"),
+  cameraHint: document.getElementById("cameraHint"),
   cameraView: document.getElementById("cameraView"),
   previewImage: document.getElementById("previewImage"),
   captureCanvas: document.getElementById("captureCanvas"),
   resultText: document.getElementById("resultText"),
-  statusText: document.getElementById("statusText"),
-  statusBadge: document.getElementById("statusBadge"),
 };
 
 const state = {
@@ -20,44 +19,9 @@ const state = {
   cameraReady: false,
 };
 
-const statusMap = {
-  idle: { badge: "Siap", text: "Kamera belum aktif. Klik tombol Buka Kamera." },
-  cameraActive: {
-    badge: "Kamera Aktif",
-    text: "Kamera aktif. Arahkan ke teks lalu klik Ambil & Baca Teks.",
-  },
-  captured: {
-    badge: "Gambar Siap",
-    text: "Gambar berhasil diambil. OCR akan diproses otomatis.",
-  },
-  processing: { badge: "Memproses", text: "Memproses teks..." },
-  success: { badge: "Berhasil", text: "Teks berhasil dibaca." },
-  empty: {
-    badge: "Teks Kosong",
-    text: "Teks belum terdeteksi. Pastikan gambar tidak blur dan pencahayaan cukup.",
-  },
-  copied: { badge: "Tersalin", text: "Teks berhasil disalin." },
-  copyFallback: { badge: "Salin Manual", text: "Gagal menyalin teks. Silakan salin manual." },
-  noCameraSupport: {
-    badge: "Tidak Didukung",
-    text: "Browser tidak mendukung akses kamera di perangkat ini.",
-  },
-  cameraDenied: {
-    badge: "Izin Ditolak",
-    text: "Akses kamera ditolak. Aktifkan izin kamera di browser.",
-  },
-  cameraError: { badge: "Gagal", text: "Kamera gagal dibuka. Coba lagi." },
-  noImage: { badge: "Belum Ada Gambar", text: "Ambil gambar terlebih dahulu." },
-  ocrError: {
-    badge: "OCR Gagal",
-    text: "Gagal membaca teks. Coba ambil gambar yang lebih jelas.",
-  },
-};
-
-function setStatus(key) {
-  const nextStatus = statusMap[key] || statusMap.idle;
-  elements.statusBadge.textContent = nextStatus.badge;
-  elements.statusText.textContent = nextStatus.text;
+function setCameraMessage(message, hint = "") {
+  elements.cameraMessage.textContent = message;
+  elements.cameraHint.textContent = hint;
 }
 
 function showPlaceholder() {
@@ -84,7 +48,6 @@ function updateButtons() {
   const busy = state.isProcessing;
   const canReset = hasCapturedImage || hasOcrText;
 
-  elements.openCameraBtn.disabled = busy;
   elements.scanNowBtn.disabled = busy || !state.cameraReady;
   elements.copyBtn.disabled = busy || !hasOcrText;
   elements.resetBtn.disabled = busy || !canReset;
@@ -101,10 +64,12 @@ function resetForRescan() {
 
   if (state.stream && state.cameraReady) {
     showCamera();
-    setStatus("cameraActive");
   } else {
     showPlaceholder();
-    setStatus("idle");
+    setCameraMessage(
+      "Kamera belum aktif.",
+      "Refresh halaman atau izinkan akses kamera untuk memulai scan."
+    );
   }
 
   updateButtons();
@@ -113,12 +78,14 @@ function resetForRescan() {
 async function startCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     state.cameraReady = false;
-    setStatus("noCameraSupport");
+    showPlaceholder();
+    setCameraMessage(
+      "Browser tidak mendukung akses kamera.",
+      "Coba buka aplikasi ini dari browser mobile yang lebih baru."
+    );
     updateButtons();
     return;
   }
-
-  setStatus("cameraActive");
 
   const preferredConstraints = {
     video: {
@@ -154,14 +121,17 @@ async function startCamera() {
     elements.cameraView.srcObject = stream;
     await elements.cameraView.play();
     showCamera();
-    setStatus("cameraActive");
   } catch (error) {
     state.cameraReady = false;
+    showPlaceholder();
 
     if (error && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
-      setStatus("cameraDenied");
+      setCameraMessage(
+        "Akses kamera ditolak.",
+        "Aktifkan izin kamera di browser lalu refresh halaman."
+      );
     } else {
-      setStatus("cameraError");
+      setCameraMessage("Kamera gagal dibuka.", "Coba refresh halaman lalu ulangi lagi.");
     }
   }
 
@@ -170,14 +140,15 @@ async function startCamera() {
 
 function captureImage() {
   if (!state.cameraReady || !state.stream) {
-    setStatus("cameraError");
+    showPlaceholder();
+    setCameraMessage("Kamera belum siap.", "Refresh halaman atau tunggu kamera aktif.");
     updateButtons();
     return;
   }
 
   const { videoWidth, videoHeight } = elements.cameraView;
   if (!videoWidth || !videoHeight) {
-    setStatus("cameraError");
+    setCameraMessage("Kamera belum siap.", "Tunggu preview kamera muncul penuh lalu scan lagi.");
     return;
   }
 
@@ -191,20 +162,18 @@ function captureImage() {
 
   elements.previewImage.src = state.capturedImage;
   showPreview();
-  setStatus("captured");
   updateButtons();
 }
 
 async function runOcr() {
   if (!state.capturedImage) {
-    setStatus("noImage");
     updateButtons();
     return;
   }
 
   state.isProcessing = true;
   clearResult();
-  setStatus("processing");
+  elements.resultText.value = "Memproses teks...";
   updateButtons();
 
   try {
@@ -214,15 +183,13 @@ async function runOcr() {
     state.ocrText = normalizedText;
     elements.resultText.value = normalizedText;
 
-    if (normalizedText) {
-      setStatus("success");
-    } else {
-      setStatus("empty");
+    if (!normalizedText) {
+      elements.resultText.value =
+        "Teks belum terdeteksi. Pastikan gambar tidak blur dan pencahayaan cukup.";
     }
   } catch (error) {
     state.ocrText = "";
-    elements.resultText.value = "";
-    setStatus("ocrError");
+    elements.resultText.value = "Gagal membaca teks. Coba ambil gambar yang lebih jelas.";
   } finally {
     state.isProcessing = false;
     updateButtons();
@@ -247,7 +214,6 @@ async function copyResult() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
       await navigator.clipboard.writeText(state.ocrText);
-      setStatus("copied");
       return;
     } catch (error) {
       // Fall through to manual selection guidance.
@@ -256,14 +222,13 @@ async function copyResult() {
 
   elements.resultText.focus();
   elements.resultText.select();
-  setStatus("copyFallback");
 }
 
-elements.openCameraBtn.addEventListener("click", startCamera);
 elements.scanNowBtn.addEventListener("click", captureAndRunOcr);
 elements.copyBtn.addEventListener("click", copyResult);
 elements.resetBtn.addEventListener("click", resetForRescan);
 
 showPlaceholder();
-setStatus("idle");
+setCameraMessage("Menyiapkan kamera...", "Izinkan akses kamera jika diminta browser.");
 updateButtons();
+startCamera();
