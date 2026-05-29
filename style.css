@@ -121,6 +121,69 @@ h1 {
   background: #1c1814;
 }
 
+.selection-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.selection-box {
+  position: absolute;
+  left: var(--scan-left, 12%);
+  top: var(--scan-top, 28%);
+  width: calc(var(--scan-right, 88%) - var(--scan-left, 12%));
+  height: calc(var(--scan-bottom, 62%) - var(--scan-top, 28%));
+  border: 2px solid rgba(255, 250, 242, 0.96);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.04);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.selection-label {
+  position: absolute;
+  top: -14px;
+  left: 14px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.96);
+  color: #543522;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.selection-handle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fffaf2;
+  border: 2px solid var(--primary);
+}
+
+.handle-nw {
+  top: -9px;
+  left: -9px;
+}
+
+.handle-ne {
+  top: -9px;
+  right: -9px;
+}
+
+.handle-sw {
+  bottom: -9px;
+  left: -9px;
+}
+
+.handle-se {
+  right: -9px;
+  bottom: -9px;
+}
+
 .button-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -221,5 +284,9 @@ h1 {
   .camera-view,
   .preview-image {
     min-height: 380px;
+  }
+
+  .selection-label {
+    font-size: 0.76rem;
   }
 }

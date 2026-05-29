@@ -1,4 +1,5 @@
 const elements = {
+  cameraBox: document.getElementById("cameraBox"),
   scanNowBtn: document.getElementById("scanNowBtn"),
   copyBtn: document.getElementById("copyBtn"),
   resetBtn: document.getElementById("resetBtn"),
@@ -7,6 +8,8 @@ const elements = {
   cameraHint: document.getElementById("cameraHint"),
   cameraView: document.getElementById("cameraView"),
   previewImage: document.getElementById("previewImage"),
+  selectionOverlay: document.getElementById("selectionOverlay"),
+  selectionBox: document.getElementById("selectionBox"),
   captureCanvas: document.getElementById("captureCanvas"),
   resultText: document.getElementById("resultText"),
 };
@@ -18,7 +21,17 @@ const state = {
   isProcessing: false,
   cameraReady: false,
   ocrWorker: null,
+  selection: {
+    x: 0.1,
+    y: 0.28,
+    width: 0.8,
+    height: 0.32,
+  },
+  pointerSession: null,
 };
+
+const MIN_SELECTION_WIDTH = 0.26;
+const MIN_SELECTION_HEIGHT = 0.16;
 
 function setCameraMessage(message, hint = "") {
   elements.cameraMessage.textContent = message;
@@ -29,18 +42,21 @@ function showPlaceholder() {
   elements.cameraPlaceholder.classList.remove("is-hidden");
   elements.cameraView.classList.add("is-hidden");
   elements.previewImage.classList.add("is-hidden");
+  elements.selectionOverlay.classList.add("is-hidden");
 }
 
 function showCamera() {
   elements.cameraPlaceholder.classList.add("is-hidden");
   elements.previewImage.classList.add("is-hidden");
   elements.cameraView.classList.remove("is-hidden");
+  elements.selectionOverlay.classList.remove("is-hidden");
 }
 
 function showPreview() {
   elements.cameraPlaceholder.classList.add("is-hidden");
   elements.cameraView.classList.add("is-hidden");
   elements.previewImage.classList.remove("is-hidden");
+  elements.selectionOverlay.classList.add("is-hidden");
 }
 
 function updateButtons() {
@@ -59,8 +75,84 @@ function clearResult() {
   elements.resultText.value = "";
 }
 
+function renderSelection() {
+  const left = `${state.selection.x * 100}%`;
+  const top = `${state.selection.y * 100}%`;
+  const right = `${(state.selection.x + state.selection.width) * 100}%`;
+  const bottom = `${(state.selection.y + state.selection.height) * 100}%`;
+
+  elements.selectionOverlay.style.setProperty("--scan-left", left);
+  elements.selectionOverlay.style.setProperty("--scan-top", top);
+  elements.selectionOverlay.style.setProperty("--scan-right", right);
+  elements.selectionOverlay.style.setProperty("--scan-bottom", bottom);
+}
+
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
+}
+
+function clampSelection(selection) {
+  const width = clamp(selection.width, MIN_SELECTION_WIDTH, 0.96);
+  const height = clamp(selection.height, MIN_SELECTION_HEIGHT, 0.86);
+  const x = clamp(selection.x, 0.02, 0.98 - width);
+  const y = clamp(selection.y, 0.05, 0.95 - height);
+
+  return { x, y, width, height };
+}
+
+function applySelection(nextSelection) {
+  state.selection = clampSelection(nextSelection);
+  renderSelection();
+}
+
+function getSourceDimensions() {
+  if (elements.cameraView.videoWidth && elements.cameraView.videoHeight) {
+    return {
+      width: elements.cameraView.videoWidth,
+      height: elements.cameraView.videoHeight,
+    };
+  }
+
+  if (elements.previewImage.naturalWidth && elements.previewImage.naturalHeight) {
+    return {
+      width: elements.previewImage.naturalWidth,
+      height: elements.previewImage.naturalHeight,
+    };
+  }
+
+  return null;
+}
+
+function getCropRegion() {
+  const source = getSourceDimensions();
+  if (!source) {
+    return null;
+  }
+
+  const boxWidth = elements.cameraBox.clientWidth;
+  const boxHeight = elements.cameraBox.clientHeight;
+  const scale = Math.max(boxWidth / source.width, boxHeight / source.height);
+  const renderedWidth = source.width * scale;
+  const renderedHeight = source.height * scale;
+  const offsetX = (boxWidth - renderedWidth) / 2;
+  const offsetY = (boxHeight - renderedHeight) / 2;
+
+  const selectionLeft = state.selection.x * boxWidth;
+  const selectionTop = state.selection.y * boxHeight;
+  const selectionWidth = state.selection.width * boxWidth;
+  const selectionHeight = state.selection.height * boxHeight;
+
+  const sourceX = clamp((selectionLeft - offsetX) / scale, 0, source.width - 1);
+  const sourceY = clamp((selectionTop - offsetY) / scale, 0, source.height - 1);
+  const sourceWidth = clamp(selectionWidth / scale, 1, source.width - sourceX);
+  const sourceHeight = clamp(selectionHeight / scale, 1, source.height - sourceY);
+
+  return {
+    x: sourceX,
+    y: sourceY,
+    width: sourceWidth,
+    height: sourceHeight,
+  };
 }
 
 function preprocessCapturedImage() {
@@ -152,6 +244,7 @@ function resetForRescan() {
 
   if (state.stream && state.cameraReady) {
     showCamera();
+    setCameraMessage("Kamera aktif.", "Geser kotak scan agar pas di area teks.");
   } else {
     showPlaceholder();
     setCameraMessage(
@@ -209,6 +302,7 @@ async function startCamera() {
     elements.cameraView.srcObject = stream;
     await elements.cameraView.play();
     showCamera();
+    setCameraMessage("Kamera aktif.", "Geser kotak scan agar pas di area teks.");
   } catch (error) {
     state.cameraReady = false;
     showPlaceholder();
@@ -240,10 +334,26 @@ function captureImage() {
     return;
   }
 
+  const cropRegion = getCropRegion();
+  if (!cropRegion) {
+    setCameraMessage("Area scan belum siap.", "Tunggu kamera aktif lalu coba scan lagi.");
+    return;
+  }
+
   const context = elements.captureCanvas.getContext("2d");
-  elements.captureCanvas.width = videoWidth;
-  elements.captureCanvas.height = videoHeight;
-  context.drawImage(elements.cameraView, 0, 0, videoWidth, videoHeight);
+  elements.captureCanvas.width = Math.round(cropRegion.width);
+  elements.captureCanvas.height = Math.round(cropRegion.height);
+  context.drawImage(
+    elements.cameraView,
+    cropRegion.x,
+    cropRegion.y,
+    cropRegion.width,
+    cropRegion.height,
+    0,
+    0,
+    elements.captureCanvas.width,
+    elements.captureCanvas.height
+  );
 
   state.capturedImage = elements.captureCanvas.toDataURL("image/jpeg", 0.92);
   clearResult();
@@ -314,12 +424,96 @@ async function copyResult() {
   elements.resultText.select();
 }
 
+function beginSelectionPointer(event) {
+  if (!state.cameraReady || state.isProcessing) {
+    return;
+  }
+
+  const handle = event.target.dataset.handle || "move";
+  const rect = elements.cameraBox.getBoundingClientRect();
+  state.pointerSession = {
+    mode: handle,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    rect,
+    initial: { ...state.selection },
+  };
+
+  elements.selectionBox.setPointerCapture(event.pointerId);
+  event.preventDefault();
+}
+
+function moveSelectionPointer(event) {
+  if (!state.pointerSession || event.pointerId !== state.pointerSession.pointerId) {
+    return;
+  }
+
+  const { mode, startX, startY, rect, initial } = state.pointerSession;
+  const deltaX = (event.clientX - startX) / rect.width;
+  const deltaY = (event.clientY - startY) / rect.height;
+
+  if (mode === "move") {
+    applySelection({
+      ...initial,
+      x: initial.x + deltaX,
+      y: initial.y + deltaY,
+    });
+    return;
+  }
+
+  let left = initial.x;
+  let top = initial.y;
+  let right = initial.x + initial.width;
+  let bottom = initial.y + initial.height;
+
+  if (mode.includes("w")) {
+    left = clamp(initial.x + deltaX, 0.02, right - MIN_SELECTION_WIDTH);
+  }
+
+  if (mode.includes("e")) {
+    right = clamp(right + deltaX, left + MIN_SELECTION_WIDTH, 0.98);
+  }
+
+  if (mode.includes("n")) {
+    top = clamp(initial.y + deltaY, 0.05, bottom - MIN_SELECTION_HEIGHT);
+  }
+
+  if (mode.includes("s")) {
+    bottom = clamp(bottom + deltaY, top + MIN_SELECTION_HEIGHT, 0.95);
+  }
+
+  applySelection({
+    x: left,
+    y: top,
+    width: right - left,
+    height: bottom - top,
+  });
+}
+
+function endSelectionPointer(event) {
+  if (!state.pointerSession || event.pointerId !== state.pointerSession.pointerId) {
+    return;
+  }
+
+  if (elements.selectionBox.hasPointerCapture(event.pointerId)) {
+    elements.selectionBox.releasePointerCapture(event.pointerId);
+  }
+
+  state.pointerSession = null;
+}
+
 elements.scanNowBtn.addEventListener("click", captureAndRunOcr);
 elements.copyBtn.addEventListener("click", copyResult);
 elements.resetBtn.addEventListener("click", resetForRescan);
+elements.selectionBox.addEventListener("pointerdown", beginSelectionPointer);
+elements.selectionBox.addEventListener("pointermove", moveSelectionPointer);
+elements.selectionBox.addEventListener("pointerup", endSelectionPointer);
+elements.selectionBox.addEventListener("pointercancel", endSelectionPointer);
 
 showPlaceholder();
 setCameraMessage("Menyiapkan kamera...", "Izinkan akses kamera jika diminta browser.");
+renderSelection();
 updateButtons();
 startCamera();
 

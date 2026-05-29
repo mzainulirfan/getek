@@ -20,7 +20,7 @@
       <section class="hero-card compact-hero">
         <h1>OCR Kamera HP</h1>
         <p class="description">
-          Arahkan kamera ke teks, lalu tekan scan.
+          Geser kotak scan ke area teks yang ingin dibaca, lalu tekan scan.
         </p>
       </section>
 
@@ -42,6 +42,15 @@
             class="preview-image is-hidden"
             alt="Preview hasil tangkapan kamera"
           />
+          <div id="selectionOverlay" class="selection-overlay is-hidden">
+            <div id="selectionBox" class="selection-box">
+              <span class="selection-label">Area scan</span>
+              <span class="selection-handle handle-nw" data-handle="nw"></span>
+              <span class="selection-handle handle-ne" data-handle="ne"></span>
+              <span class="selection-handle handle-sw" data-handle="sw"></span>
+              <span class="selection-handle handle-se" data-handle="se"></span>
+            </div>
+          </div>
           <canvas id="captureCanvas" class="is-hidden"></canvas>
         </div>
 
@@ -52,7 +61,7 @@
             class="btn btn-primary"
             disabled
           >
-            Ambil &amp; Baca Teks
+            Scan Area Teks
           </button>
         </div>
       </section>
