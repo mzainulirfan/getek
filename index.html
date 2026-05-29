@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OCR Kamera HP</title>
+    <meta
+      name="description"
+      content="Deteksi teks langsung dari kamera HP menggunakan OCR di browser."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"
+      defer
+    ></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero-card">
+        <p class="eyebrow">Static OCR Web App</p>
+        <h1>OCR Kamera HP</h1>
+        <p class="subtitle">Deteksi teks langsung dari kamera</p>
+        <p class="description">
+          Arahkan kamera ke label, nota, atau dokumen, lalu ambil gambar untuk
+          membaca teks otomatis di browser.
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="camera-box" id="cameraBox">
+          <div class="camera-placeholder" id="cameraPlaceholder">
+            <p>Kamera belum aktif.</p>
+            <span>Klik tombol Buka Kamera untuk memulai scan.</span>
+          </div>
+          <video
+            id="cameraView"
+            class="camera-view is-hidden"
+            autoplay
+            playsinline
+            muted
+          ></video>
+          <img
+            id="previewImage"
+            class="preview-image is-hidden"
+            alt="Preview hasil tangkapan kamera"
+          />
+          <canvas id="captureCanvas" class="is-hidden"></canvas>
+        </div>
+
+        <div class="button-grid">
+          <button type="button" id="openCameraBtn" class="btn btn-primary">
+            Buka Kamera
+          </button>
+          <button
+            type="button"
+            id="captureBtn"
+            class="btn"
+            disabled
+          >
+            Ambil Gambar
+          </button>
+          <button type="button" id="scanBtn" class="btn" disabled>
+            Baca Teks
+          </button>
+        </div>
+      </section>
+
+      <section class="panel status-panel" aria-live="polite">
+        <div class="status-header">
+          <h2>Status</h2>
+          <span id="statusBadge" class="status-badge">Siap</span>
+        </div>
+        <p id="statusText" class="status-text">
+          Kamera belum aktif. Klik tombol Buka Kamera.
+        </p>
+      </section>
+
+      <section class="panel result-panel">
+        <div class="result-header">
+          <h2>Hasil Teks</h2>
+          <span class="hint">Bisa dipilih dan disalin manual</span>
+        </div>
+        <textarea
+          id="resultText"
+          class="result-text"
+          readonly
+          placeholder="Nomor resi / teks akan muncul di sini."
+        ></textarea>
+
+        <div class="button-grid secondary-actions">
+          <button type="button" id="copyBtn" class="btn" disabled>
+            Copy Teks
+          </button>
+          <button type="button" id="resetBtn" class="btn btn-secondary" disabled>
+            Scan Ulang
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
