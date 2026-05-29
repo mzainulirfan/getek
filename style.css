@@ -84,8 +84,18 @@ body {
 .camera-view,
 .preview-image {
   display: block;
-  object-fit: cover;
   background: #0f0f0f;
+}
+
+.camera-view {
+  object-fit: cover;
+}
+
+.preview-image {
+  object-fit: contain;
+  padding: 24px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0.92));
 }
 
 .stage-topbar {
