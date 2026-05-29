@@ -134,23 +134,38 @@ function getCropRegion() {
     return null;
   }
 
-  const boxWidth = elements.cameraBox.clientWidth;
-  const boxHeight = elements.cameraBox.clientHeight;
-  const scale = Math.max(boxWidth / source.width, boxHeight / source.height);
-  const renderedWidth = source.width * scale;
-  const renderedHeight = source.height * scale;
-  const offsetX = (boxWidth - renderedWidth) / 2;
-  const offsetY = (boxHeight - renderedHeight) / 2;
+  const mediaRect = elements.cameraView.getBoundingClientRect();
+  const selectionRect = elements.selectionBox.getBoundingClientRect();
+  const mediaAspectRatio = source.width / source.height;
+  const viewportAspectRatio = mediaRect.width / mediaRect.height;
 
-  const selectionLeft = state.selection.x * boxWidth;
-  const selectionTop = state.selection.y * boxHeight;
-  const selectionWidth = state.selection.width * boxWidth;
-  const selectionHeight = state.selection.height * boxHeight;
+  let renderedWidth = mediaRect.width;
+  let renderedHeight = mediaRect.height;
+  let offsetX = 0;
+  let offsetY = 0;
 
-  const sourceX = clamp((selectionLeft - offsetX) / scale, 0, source.width - 1);
-  const sourceY = clamp((selectionTop - offsetY) / scale, 0, source.height - 1);
-  const sourceWidth = clamp(selectionWidth / scale, 1, source.width - sourceX);
-  const sourceHeight = clamp(selectionHeight / scale, 1, source.height - sourceY);
+  if (mediaAspectRatio > viewportAspectRatio) {
+    renderedHeight = mediaRect.height;
+    renderedWidth = renderedHeight * mediaAspectRatio;
+    offsetX = (mediaRect.width - renderedWidth) / 2;
+  } else {
+    renderedWidth = mediaRect.width;
+    renderedHeight = renderedWidth / mediaAspectRatio;
+    offsetY = (mediaRect.height - renderedHeight) / 2;
+  }
+
+  const relativeLeft = selectionRect.left - mediaRect.left;
+  const relativeTop = selectionRect.top - mediaRect.top;
+  const relativeWidth = selectionRect.width;
+  const relativeHeight = selectionRect.height;
+
+  const scaleX = source.width / renderedWidth;
+  const scaleY = source.height / renderedHeight;
+
+  const sourceX = clamp((relativeLeft - offsetX) * scaleX, 0, source.width - 1);
+  const sourceY = clamp((relativeTop - offsetY) * scaleY, 0, source.height - 1);
+  const sourceWidth = clamp(relativeWidth * scaleX, 1, source.width - sourceX);
+  const sourceHeight = clamp(relativeHeight * scaleY, 1, source.height - sourceY);
 
   return {
     x: sourceX,
