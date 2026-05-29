@@ -139,6 +139,10 @@ h1 {
   margin-top: 16px;
 }
 
+.primary-actions {
+  grid-template-columns: 1fr;
+}
+
 .button-grid .btn-primary,
 .button-grid .btn:last-child:nth-child(odd) {
   grid-column: span 2;

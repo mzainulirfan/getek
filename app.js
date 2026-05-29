@@ -1,7 +1,6 @@
 const elements = {
   openCameraBtn: document.getElementById("openCameraBtn"),
-  captureBtn: document.getElementById("captureBtn"),
-  scanBtn: document.getElementById("scanBtn"),
+  scanNowBtn: document.getElementById("scanNowBtn"),
   copyBtn: document.getElementById("copyBtn"),
   resetBtn: document.getElementById("resetBtn"),
   cameraPlaceholder: document.getElementById("cameraPlaceholder"),
@@ -23,8 +22,14 @@ const state = {
 
 const statusMap = {
   idle: { badge: "Siap", text: "Kamera belum aktif. Klik tombol Buka Kamera." },
-  cameraActive: { badge: "Kamera Aktif", text: "Kamera aktif. Arahkan ke teks lalu ambil gambar." },
-  captured: { badge: "Gambar Siap", text: "Gambar berhasil diambil. Klik Baca Teks untuk memulai OCR." },
+  cameraActive: {
+    badge: "Kamera Aktif",
+    text: "Kamera aktif. Arahkan ke teks lalu klik Ambil & Baca Teks.",
+  },
+  captured: {
+    badge: "Gambar Siap",
+    text: "Gambar berhasil diambil. OCR akan diproses otomatis.",
+  },
   processing: { badge: "Memproses", text: "Memproses teks..." },
   success: { badge: "Berhasil", text: "Teks berhasil dibaca." },
   empty: {
@@ -80,8 +85,7 @@ function updateButtons() {
   const canReset = hasCapturedImage || hasOcrText;
 
   elements.openCameraBtn.disabled = busy;
-  elements.captureBtn.disabled = busy || !state.cameraReady;
-  elements.scanBtn.disabled = busy || !hasCapturedImage;
+  elements.scanNowBtn.disabled = busy || !state.cameraReady;
   elements.copyBtn.disabled = busy || !hasOcrText;
   elements.resetBtn.disabled = busy || !canReset;
 }
@@ -225,6 +229,16 @@ async function runOcr() {
   }
 }
 
+async function captureAndRunOcr() {
+  captureImage();
+
+  if (!state.capturedImage) {
+    return;
+  }
+
+  await runOcr();
+}
+
 async function copyResult() {
   if (!state.ocrText) {
     return;
@@ -246,8 +260,7 @@ async function copyResult() {
 }
 
 elements.openCameraBtn.addEventListener("click", startCamera);
-elements.captureBtn.addEventListener("click", captureImage);
-elements.scanBtn.addEventListener("click", runOcr);
+elements.scanNowBtn.addEventListener("click", captureAndRunOcr);
 elements.copyBtn.addEventListener("click", copyResult);
 elements.resetBtn.addEventListener("click", resetForRescan);
 

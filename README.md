@@ -5,8 +5,7 @@ Static web app sederhana untuk membaca teks dari kamera HP langsung di browser m
 ## Fitur
 
 - Buka kamera HP dari browser
-- Ambil gambar dari live preview
-- Jalankan OCR untuk membaca teks cetak
+- Sekali klik untuk ambil gambar dan jalankan OCR
 - Copy hasil teks ke clipboard
 - Reset untuk scan ulang
 
@@ -26,7 +25,7 @@ Jika file dibuka langsung via `file://`, akses kamera bisa gagal tergantung brow
 
 - `index.html` untuk layout utama
 - `style.css` untuk tampilan mobile-first
-- `app.js` untuk logika kamera, capture, OCR, copy, dan reset
+- `app.js` untuk logika kamera, scan cepat, OCR, copy, dan reset
 - `vercel.json` untuk konfigurasi deploy statis
 
 ## Deploy ke Vercel
